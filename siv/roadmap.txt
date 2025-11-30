@@ -1,0 +1,7 @@
+1. Dsa only which required for the development. (DONE)
+2. Html, css and Js (WIP)
+3. Development of React.js 
+4. Development of Backend Node.js
+5. Learn concepts of Databases (Mysql And MongoDb)
+6. Basic Devops which required to deploy the apps like ec2 instance, s3 bucket and many more.
+/

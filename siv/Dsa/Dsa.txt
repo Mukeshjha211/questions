@@ -1,0 +1,5 @@
+1. If else, ternary opertor and switch cases
+2. Looping concept including, do while, while and for Loop.
+3. Array and subarray concept in light.
+4. String, Objects, JSON and Binary Search, and sorting algorithms.
+5. 

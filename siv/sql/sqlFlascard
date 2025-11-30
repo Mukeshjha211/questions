@@ -1,0 +1,157 @@
+50 SQL questions & senior-quality answers
+
+Q: How do you find the slow queries in production?
+A: Check the DB slow-query log, use EXPLAIN ANALYZE, and rank queries with pt-query-digest.
+Why: Logs give candidates; EXPLAIN shows plan; digest tools prioritize fixes.
+
+Q: What’s your first step when a query is slow?
+A: EXPLAIN the query to spot full table scans, large row estimates, or bad joins.
+Example: EXPLAIN FORMAT=JSON SELECT ...;
+
+Q: What is an index and when does it help?
+A: An index is a lookup structure (B-Tree) that speeds reads for WHERE, JOIN, ORDER BY by avoiding full scans.
+Use when: column has good cardinality and is used in predicates or ordering.
+
+Q: When does an index NOT help?
+A: Low-cardinality columns (boolean), functions on columns (WHERE DATE(ts)=...), or small tables — sometimes causes extra overhead.
+
+Q: What is a covering index?
+A: An index that contains all columns required by the query so DB never touches the table rows.
+Example: CREATE INDEX idx_user_cover ON orders (user_id, created_at, status); used when SELECT status FROM orders WHERE user_id=? AND created_at=?.
+
+Q: How do composite index column orders matter?
+A: Index (a,b) supports queries on a and a,b but not efficiently on b alone. Order from most selective/filtering first.
+
+Q: How do you solve the N+1 problem?
+A: Use JOINs, IN (...) batching, or ORM eager loading.
+Example: fetch users then SELECT * FROM profiles WHERE user_id IN (...) instead of per-user query.
+
+Q: Offset pagination vs cursor pagination — which and why?
+A: Use cursor (seek) pagination for large tables (stable, fast). OFFSET is simple but becomes slow at high offsets.
+Example: WHERE id > last_id ORDER BY id LIMIT 50.
+
+Q: How do you design a high-write table?
+A: Keep rows narrow, avoid heavy indexes, avoid foreign keys/triggers on hot tables, and consider sharding/partitioning by time or hash.
+
+Q: What is partitioning and when to use it?
+A: Split table into parts (range/hash) to improve query speed and maintenance on massive tables (logs, time-series). Use when table grows very large and queries target partitions.
+
+Q: How to choose between normalization and denormalization?
+A: Normalize for write consistency and to avoid duplication; denormalize for read performance when joins are expensive and you can tolerate eventual consistency.
+
+Q: How do you handle huge DELETEs safely?
+A: Batch deletes (LIMIT + loop), or CREATE TABLE new AS SELECT ... then swap, or use pt-archiver. Avoid long transactions that lock.
+
+Q: When would you TRUNCATE vs DELETE?
+A: TRUNCATE for fast full-table wipes (resets auto-increment, no triggers), DELETE when you need WHERE, triggers, or referential constraints.
+
+Q: How do you do zero-downtime schema migrations?
+A: Make additive changes first (new columns), backfill safely, switch reads to new columns, then remove old columns; use online tools (pt-online-schema-change / gh-ost).
+
+Q: What is a covering index vs a composite index?
+A: Composite = multiple columns; covering index = composite index that contains all select cols so DB doesn't read the table.
+
+Q: How to detect and fix deadlocks?
+A: Use DB deadlock logs / SHOW ENGINE INNODB STATUS; fix by consistent row access order, smaller transactions, retry logic with backoff.
+
+Q: What isolation levels exist and tradeoffs?
+A: Read Uncommitted, Read Committed, Repeatable Read, Serializable. Higher isolation reduces anomalies but increases blocking/latency. Use Read Committed or Repeatable Read in OLTP usually.
+
+Q: When to use transactions?
+A: For multi-step operations that must be atomic (payments, inventory decrement + order creation). Use BEGIN; ... COMMIT; and rollback on errors.
+
+Q: How to avoid long-running transactions?
+A: Keep transactions short, avoid user input inside tx, precompute everything, and commit ASAP to reduce locks.
+
+Q: What is an execution plan and how to read it?
+A: It’s DB’s step-by-step plan; look for full scans, type (index vs ref), rows estimates, cost — focus on highest-cost steps.
+
+Q: What’s the difference between clustered and non-clustered index?
+A: Clustered index defines physical row order (only one per table in InnoDB uses PK); non-clustered holds pointers. Use PK as clustered for range scans.
+
+Q: How to optimize ORDER BY … LIMIT queries?
+A: Use indexes that match the ORDER BY columns and include LIMIT to avoid filesorts. If not possible, use materialized/covering index.
+
+Q: How to handle many concurrent connections?
+A: Use connection pooling, tune DB max_connections, use read replicas for read traffic, and queue writes if necessary.
+
+Q: When to use read replicas?
+A: For read-scaling: offload analytic or heavy read APIs (dashboards, reports) to replicas; be aware of replication lag and eventual consistency.
+
+Q: How to deal with replication lag?
+A: Reduce write spikes, increase replica hardware, parallel replication (if supported), and avoid long transactions on master; route tolerant reads to replicas.
+
+Q: What is sharding and when to use it?
+A: Horizontal partitioning across multiple DB instances to scale writes beyond a single node. Use when single instance/replica can't handle load.
+
+Q: How to perform bulk inserts efficiently?
+A: Use multi-row INSERT, LOAD DATA INFILE, disable indexes temporarily for massive imports, and batch sizes tuned for memory.
+
+Q: How to implement an upsert (insert or update)?
+A: MySQL: INSERT ... ON DUPLICATE KEY UPDATE ...; Postgres: INSERT ... ON CONFLICT (...) DO UPDATE ....
+
+Q: When to use materialized views?
+A: For expensive aggregations that can be precomputed and refreshed periodically or incrementally to serve fast read queries.
+
+Q: How do you pick data types?
+A: Choose smallest type that fits (TINYINT, INT, BIGINT), use DATE/TIMESTAMP appropriately, avoid TEXT/VARCHAR if fixed length, prefer proper numeric types for math.
+
+Q: How to store JSON in SQL and index it?
+A: Use native JSON types (Postgres jsonb, MySQL JSON) and create functional indexes on extracted keys for frequent access.
+
+Q: How to prevent SQL injection?
+A: Parameterized queries/prepared statements, ORM bindings, and input validation. Never build SQL by concatenating user input.
+
+Q: SELECT COUNT(*) vs EXISTS — when to use which?
+A: Use EXISTS for presence checks (faster, stops on first match); COUNT when you need actual count.
+
+Q: UNION vs UNION ALL — difference?
+A: UNION removes duplicates (extra cost), UNION ALL keeps duplicates (faster). Use ALL when duplicates are not a concern.
+
+Q: How to tune indexes for ORDER BY and GROUP BY?
+A: Create composite indexes covering the ORDER BY/GROUP BY columns in the same order to avoid sorting.
+
+Q: How to handle large result sets in app code?
+A: Stream results (cursors), process in batches, avoid loading all rows into memory.
+
+Q: What causes table scans and how to fix them?
+A: Missing/inefficient indexes or non-sargable predicates (functions on columns). Fix by adding indexes and rewriting predicates (range instead of DATE()).
+
+Q: What are statistics and why maintain them?
+A: DB stats guide optimizer decisions (cardinality). Run ANALYZE / ANALYZE TABLE regularly to keep plans accurate.
+
+Q: How do you debug lock/contention issues?
+A: Inspect SHOW PROCESSLIST / INNODB STATUS, look for long transactions, locks, and eliminate long running queries or decrease tx scope.
+
+Q: How do you implement soft deletes and keep performance?
+A: Add deleted_at timestamp; index (deleted_at) or use WHERE deleted_at IS NULL. For huge tables, consider separate archive table.
+
+Q: How to implement optimistic locking?
+A: Add a version or updated_at column and check it in UPDATE WHERE id=? AND version=? and retry on affected_rows==0.
+
+Q: How do you ensure data integrity across microservices?
+A: Use transactions where possible, but across services use Sagas (compensating transactions) or event sourcing for eventual consistency.
+
+Q: How to design index maintenance strategy?
+A: Monitor index usage, drop unused indexes, rebuild fragmented indexes during low-traffic windows, and monitor insert/update overhead.
+
+Q: What is full-text search and when to use specialized engines?
+A: Built-in full-text is okay for simple needs; for advanced ranking, fuzzy search, huge datasets use Elasticsearch / OpenSearch.
+
+Q: How to archive old data without impacting performance?
+A: Partition by time and drop/merge old partitions, or copy old rows into archive DB and purge primary table.
+
+Q: How to design a voucher-redemption table for concurrency?
+A: Use SELECT ... FOR UPDATE or atomic UPDATE ... WHERE redeemed=0 LIMIT 1 with transaction, or use optimistic locking + unique constraint to avoid double redemption.
+
+Q: What is a materialized view refresh strategy?
+A: Full refresh during low traffic or incremental/partitioned refresh to keep aggregates fresh while minimizing downtime.
+
+Q: How to backup and restore large databases?
+A: Use physical backups (snapshots) for speed, logical dumps for portability; test restores regularly and use point-in-time recovery (binlog/WAL) for minimal data loss.
+
+Q: How to benchmark DB changes safely?
+A: Use staging with realistic dataset plus load tests (k6/wrk) and EXPLAIN comparisons; measure before/after metrics (p95, RPS, IO).
+
+Q: What are common ORM pitfalls and how to avoid them?
+A: Pitfalls: N+1 queries, silent inefficient SQL, implicit transactions. Avoid by inspecting generated SQL, using raw queries for hot paths, using connection pooling, and adding explicit joins/batching.

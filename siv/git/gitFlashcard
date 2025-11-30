@@ -1,0 +1,215 @@
+⭐ 1. What is Git and why do we use it?
+
+A: Git is a distributed version control system that tracks changes, enables collaboration, branching, and safe deployment workflows.
+Why: Every developer can commit locally and push when ready.
+
+⭐ 2. What is the difference between Git and GitHub?
+
+A: Git is the version control tool; GitHub is a remote hosting service for Git repositories.
+Example: Git = engine, GitHub = garage.
+
+⭐ 3. What is a Git branch?
+
+A: A separate line of development.
+Real-world: Feature branches, bugfix branches, release branches.
+
+⭐ 4. Difference between merge and rebase?
+
+A: Merge keeps history with a merge commit; rebase rewrites history to create a cleaner linear timeline.
+Senior line: “I use rebase for feature branches, merge for shared branches (main/dev).”
+
+⭐ 5. What is a merge conflict?
+
+A: When Git can’t automatically merge changes because same line is edited in multiple commits.
+Solution: Manually resolve, test, commit resolution.
+
+⭐ 6. How do you resolve merge conflicts?
+
+A: Open conflicted file → fix manually → git add → git commit.
+Extra: Use git mergetool or VSCode merge tools.
+
+⭐ 7. What is git stash?
+
+A: Temporarily saves uncommitted changes so you can switch branches cleanly.
+Real-world: Stash before checking out hotfix.
+
+⭐ 8. Difference between git stash and git commit?
+
+A: Stash = temporary local changes; commit = permanent change saved in history.
+
+⭐ 9. What is git pull vs git fetch?
+
+A: fetch downloads changes only.
+pull = fetch + merge.
+Senior line: “I prefer fetch + rebase for clean history.”
+
+⭐ 10. What is git cherry-pick?
+
+A: Apply a specific commit from one branch to another.
+Real-world: Hotfix commit applied to production branch only.
+
+⭐ 11. What is git revert?
+
+A: Creates a new commit that undoes a previous commit WITHOUT rewriting history.
+Real-world: Safe revert on production.
+
+⭐ 12. What is git reset?
+
+A: Moves branch pointer to earlier commit (rewrites history).
+WARNING: Dangerous on shared branches.
+
+⭐ 13. Hard vs Soft reset?
+
+Soft: Keeps changes staged
+
+Mixed: Keeps changes unstaged
+
+Hard: Deletes changes permanently
+Senior line: “I never use hard reset on shared branches.”
+
+⭐ 14. What is .gitignore?
+
+A: File listing patterns to ignore from version control.
+Examples: node_modules/, .env, logs/
+
+⭐ 15. What is git diff?
+
+A: Shows differences between working directory, staging, and commits.
+
+⭐ 16. What is git log?
+
+A: Shows history of commits.
+Pro tip: git log --oneline --graph --decorate
+
+⭐ 17. What is a detached HEAD state?
+
+A: When HEAD points to a specific commit instead of a branch.
+Real-world: Viewing old commits without switching branches.
+
+⭐ 18. What are tags?
+
+A: Mark specific commits as releases.
+Example: v1.0.0, v2.1.5
+
+⭐ 19. Lightweight vs Annotated tags?
+
+Lightweight: just a pointer
+
+Annotated: includes message, metadata, signature
+Used for: Releases.
+
+⭐ 20. What is git squash?
+
+A: Combining multiple commits into one clean commit, usually before merging feature branch.
+
+⭐ 21. Why do we squash commits?
+
+A: Cleaner history, fewer meaningless commits.
+Workflow: git rebase -i HEAD~5
+
+⭐ 22. What is git blame?
+
+A: Shows who last modified each line in a file.
+Used for: Debugging changes.
+
+⭐ 23. What is git bisect?
+
+A: Binary search to find which commit introduced a bug.
+Real-world: Perfect for regression bugs.
+
+⭐ 24. What is origin?
+
+A: The default name of your remote repository.
+
+⭐ 25. What does “fast-forward merge” mean?
+
+A: No merge commit needed; branch pointer just moves forward.
+Happens when: No diverging commits.
+
+⭐ 26. What is non–fast-forward merge?
+
+A: Creates a merge commit because branches diverged.
+
+⭐ 27. What is the typical Git branching strategy?
+
+A: Gitflow:
+
+main
+
+develop
+
+feature/\*
+
+release/\*
+
+hotfix/\*
+
+Or
+Trunk-based development:
+
+main branch + small feature branches
+
+⭐ 28. How do you delete a Git branch?
+git branch -d feature-x
+git push origin --delete feature-x
+
+⭐ 29. What is trunk-based development?
+
+A: All devs commit to main with small branches and fast CI/CD.
+
+⭐ 30. What is a feature flag?
+
+A: Deploy code but keep it disabled until needed.
+
+⭐ 31. How do you fix accidental commit with secrets?
+
+A:
+
+Rotate secret immediately
+
+Remove from repo (git filter-branch or BFG)
+
+Recommit safely
+
+Invalidate leaked tokens
+
+⭐ 32. What is git rebase --onto?
+
+A: Rebase a subset of commits onto another branch.
+
+⭐ 33. How do you undo a pushed commit without rewriting history?
+
+A: git revert <commit_hash>
+
+⭐ 34. What is git clean?
+
+A: Deletes untracked files (use with caution).
+git clean -fd
+
+⭐ 35. What is shallow clone?
+
+A: git clone --depth 1
+Gets only recent history → faster.
+
+⭐ 36. How to view remote branches?
+git branch -r
+
+⭐ 37. What is git hook?
+
+A: Scripts that run automatically (pre-commit, pre-push).
+Example: Lint code before pushing.
+
+⭐ 38. How do you enforce code quality with Git?
+
+Use pre-commit hooks
+
+Require PR reviews
+
+Use lint + test CI before merge
+
+⭐ 39. How to check out a remote branch?
+git checkout -b feature-x origin/feature-x
+
+⭐ 40. What is a rebase conflict?
+
+A: Same as merge conflict but during replay of commits.

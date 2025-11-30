@@ -1,0 +1,169 @@
+50 Node.js questions & senior-quality answers
+
+Q: What is the Node.js event loop?
+A: The event loop is Node’s scheduler that handles async callbacks, timers, I/O and keeps a single-threaded JS runtime non-blocking.
+Why: Explain phases (timers, pending callbacks, poll, check, close) and how long-running sync code blocks it. Example: Heavy CSV parsing blocks the loop — offload to worker threads.
+
+Q: How do you find and fix event-loop blocking?
+A: Profile with clinic doctor/node --trace-events, measure event-loop lag, and move heavy CPU work to worker threads or background jobs.
+Example: Moved large JSON processing to worker threads so API latency dropped.
+
+Q: What is callback hell and how to avoid it?
+A: Nested callbacks causing unreadable code — avoid with Promises, async/await, and modular functions.
+Example: Rewrote nested DB-callback flows to async/await for clarity and error handling.
+
+Q: Difference between process.nextTick() and setImmediate()?
+A: process.nextTick() queues microtasks executed before I/O; setImmediate() runs on the check phase after I/O.
+Use: Use nextTick for immediate microtasks but avoid starving I/O.
+
+Q: What are Promises?
+A: Promises represent future values — use .then/.catch or async/await; they avoid callback hell and manage async flows.
+Example: Promise.allSettled for bulk health checks in warm-up tool.
+
+Q: When to use Promise.all vs Promise.allSettled?
+A: all fails fast; allSettled waits for all results. Use all when all must succeed; allSettled for bulk reports.
+Example: Use allSettled to collect email check results.
+
+Q: What is the microtask queue?
+A: Microtasks (Promises, process.nextTick) run after current script but before next event-loop tick; used for promise continuations.
+Why: Impacts ordering of async operations.
+
+Q: How does Node.js handle concurrency?
+A: Single-threaded event loop handles many concurrent I/O using non-blocking primitives; use clusters or worker threads for parallelism.
+Example: Cluster for many HTTP requests; worker threads for CPU work.
+
+Q: What is a stream in Node.js?
+A: Streams handle large data in chunks (readable/writable/transform) to avoid buffering entire payloads in memory.
+Example: Stream file uploads to S3 to save memory.
+
+Q: How to handle backpressure with streams?
+A: Respect .write() return value, use stream.pipe() or pause/resume to avoid out-of-memory.
+Example: Pipe DB export to file with backpressure control.
+
+Q: What are worker threads?
+A: Threads within same process for CPU-bound work, communicating via message passing or SharedArrayBuffer.
+Example: CSV parsing offloaded to worker threads.
+
+Q: When to use clusters?
+A: To scale across CPU cores for I/O-bound servers; pick worker count by CPU and memory.
+Example: Clustered warm-up API to utilize all cores.
+
+Q: Cluster vs Worker Threads — one-line difference?
+A: Cluster = multiple processes; Worker threads = multiple threads inside one process. Use clusters for throughput, workers for CPU tasks.
+
+Q: What is event emitter memory leak?
+A: Adding too many listeners without removing them leads to warnings; fix by cleanup or increasing max listeners.
+Example: Remove socket listeners on disconnect.
+
+Q: How to handle uncaught exceptions and unhandled rejections?
+A: Log, cleanup, then exit worker to let process manager respawn; avoid keeping app in unknown state.
+Example: Capture unhandledRejection, flush logs, process.exit(1).
+
+Q: What is callback vs promise vs async/await?
+A: Callback = function param; Promise = composable future; async/await = syntactic sugar over promises for clearer flow.
+
+Q: How to manage environment variables securely?
+A: Use secrets manager (AWS Secrets Manager), avoid .env in prod, and limit access via IAM.
+Example: Store SMTP creds in Secrets Manager.
+
+Q: How do you prevent memory leaks in Node.js?
+A: Monitor heap, avoid global caches growth, remove timers/listeners, and profile with heap snapshots.
+Example: Fixed leak by clearing a retained array after batches.
+
+Q: How to debug performance issues?
+A: Use clinic, 0x, APM (NewRelic), logs, node --inspect and reproduce load in staging. Measure before/after.
+
+Q: How do you implement graceful shutdown?
+A: Stop accepting new connections (server.close()), wait for inflight requests, shutdown workers, and force-exit after timeout.
+Example: Rolling restarts with zero downtime using graceful close.
+
+Q: What is the event loop tick?
+A: A single loop iteration where timers, I/O callbacks, and microtasks are processed. Long tasks block subsequent ticks.
+
+Q: How to handle CPU-bound tasks?
+A: Offload to worker threads, separate microservice, or native addon to avoid blocking main event loop.
+
+Q: How to stream large file uploads to S3?
+A: Use presigned URLs for direct upload or stream via multipart upload to S3 using uploadStream. Avoid buffering whole file.
+
+Q: What is streaming vs buffering?
+A: Streaming processes chunks; buffering stores whole payload in memory. Streaming scales; buffering can OOM.
+
+Q: How to use connection pooling for DB?
+A: Use driver/ORM pooling (mysql2, pg, Sequelize) to reuse sockets; tune pool size to DB capacity and concurrency.
+
+Q: How to prevent blocking I/O with sync fs calls?
+A: Avoid fs.readFileSync in request handlers; use async streams or offload to worker.
+
+Q: How to implement retries with exponential backoff?
+A: Retry with increasing delays (jitter), cap max attempts, and use idempotency keys for safe retries.
+Example: Retry transient SMTP failures with exponential backoff.
+
+Q: What is idempotency and why is it important?
+A: Guarantee operation can be repeated without side effects — crucial for payment or retryable HTTP endpoints. Use idempotency keys.
+
+Q: How to implement rate limiting in Node?
+A: Use express-rate-limit or Redis-based token bucket for distributed rate limiting; vary limits by endpoint and user role.
+
+Q: How to secure Node.js apps (brief)?
+A: Use Helmet, input validation, parameterized queries, secure cookies, HTTPS, rate limits, and dependency scanning.
+
+Q: How to handle file descriptors limits?
+A: Increase ulimit -n, tune OS kernel params, and pool/close file handles properly.
+
+Q: How do you implement health checks?
+A: Add /health and /ready endpoints: readiness checks DB/Redis, health checks minimal; used by LB for routing.
+
+Q: How do you perform logging and tracing?
+A: Structured JSON logs (winston/pino), centralize (ELK/Loki), and use OpenTelemetry for distributed tracing.
+
+Q: How to avoid N+1 in Node ORMs?
+A: Use eager loading (include), batch selects, raw joins for hot paths, and inspect generated SQL.
+
+Q: What is connection leak and how to detect?
+A: Not releasing DB/Redis connections leads to exhaustion; detect via pool stats, high waiting queries, and SHOW PROCESSLIST.
+
+Q: How to scale Node app horizontally?
+A: Use clusters/PM2 and multiple machines behind LB, stateless services, and centralized session store (Redis).
+
+Q: How to do zero-downtime deploys for Node?
+A: Rolling or blue/green deployments, graceful shutdown, and backward-compatible DB migrations.
+
+Q: How to configure Node memory limits?
+A: Use --max-old-space-size to tune V8 heap per process based on worker count and server RAM.
+
+Q: How to handle JSON parsing attacks (large payloads)?
+A: Limit body size in body-parser, validate payload structure, and stream large JSON instead of parsing whole object.
+
+Q: What are practical tips for error handling?
+A: Centralized error middleware, map errors to HTTP codes, log context, and do not leak sensitive info to clients.
+
+Q: How to handle file uploads securely?
+A: Validate MIME/size, virus-scan, upload to S3 via presigned URL, and sanitize filenames.
+
+Q: How to implement caching in Node apps?
+A: Use in-memory LRU for per-process caching, Redis for cross-process caching, and cache-aside pattern with expiry/invalidate-on-write.
+
+Q: How to use Redis effectively in Node?
+A: Use it for session store, rate limiting, caching, and job coordination; monitor hit ratio and memory usage.
+
+Q: What is backoff & circuit breaker pattern?
+A: Circuit breaker cuts calls to failing services; backoff retries calls gradually — both improve resilience.
+
+Q: How to design a worker pool in Node?
+A: Limit concurrency, reuse workers (thread or process pool), queue tasks, and monitor worker health.
+
+Q: How to test Node performance?
+A: Load test with k6/wrk/artillery, profile hotspots, and iterate based on p95/p99 results.
+
+Q: How to prevent DOS and abuse in Node services?
+A: Rate limiting, IP blacklists, WAF, connection limits, and resource quotas.
+
+Q: How to handle multipart/form-data efficiently?
+A: Stream multipart parsers (busboy/multer streaming mode) and forward to storage without buffering.
+
+Q: How to implement graceful restarts with clusters?
+A: Spawn new worker, wait for listening, then drain and close old worker; use PM2/ orchestrator for orchestration.
+
+Q: How to choose between microservice vs monolith in Node?
+A: Start monolith for speed; split when teams or scaling needs justify it. Consider deploy complexity, data ownership, and cross-service transactions (use sagas).
